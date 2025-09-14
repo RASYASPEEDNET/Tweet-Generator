@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Tweet Generator - Demo</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root{
+      --bg:#ffffff; --card:#f8f9fa; --text:#0f1724; --muted:#6b7280; --accent:#1d9bf0;
+    }
+    [data-theme='dark']{ --bg:#0b1117; --card:#0f1724; --text:#e6eef8; --muted:#9aa6b2; --accent:#1d9bf0 }
+    *{box-sizing:border-box}
+    body{font-family:Inter,system-ui,Segoe UI,Arial; background:var(--bg); color:var(--text); margin:0; padding:24px}
+    .wrap{display:grid; grid-template-columns:380px 1fr; gap:20px; max-width:1200px; margin:0 auto}
+    .panel{background:var(--card); border-radius:12px; padding:16px; box-shadow:0 6px 18px rgba(2,6,23,0.06)}
+    h2{margin:0 0 12px 0; font-size:16px}
+    label{display:block; font-size:13px; color:var(--muted); margin-top:10px}
+    input[type=text], textarea, input[type=number], select{width:100%; padding:8px 10px; margin-top:6px; border-radius:8px; border:1px solid #e6e9ee; background:transparent; color:var(--text)}
+    textarea{min-height:120px; resize:vertical}
+    .controls{display:flex; gap:8px; margin-top:12px}
+    .btn{padding:8px 12px; border-radius:8px; background:var(--accent); color:white; border:none; cursor:pointer}
+    .small{font-size:13px}
+
+    /* Tweet preview styles */
+    .tweet{width:580px; border-radius:14px; padding:16px; background:var(--card);}
+    .tweet-header{display:flex; gap:12px}
+    .avatar{width:56px; height:56px; border-radius:999px; background:linear-gradient(135deg,#ddd,#bbb); overflow:hidden; display:flex; align-items:center; justify-content:center}
+    .avatar img{width:100%; height:100%; object-fit:cover}
+    .meta{flex:1}
+    .meta .line{display:flex; gap:8px; align-items:center}
+    .name{font-weight:700}
+    .handle{color:var(--muted); font-size:13px}
+    .verified{width:16px; height:16px; display:inline-block; vertical-align:middle}
+    .tweet-text{margin-top:10px; font-size:16px; line-height:1.35; white-space:pre-wrap}
+    .tweet-image{margin-top:12px; border-radius:12px; overflow:hidden; max-height:400px}
+    .tweet-image img{width:100%; height:auto; display:block}
+    .tweet-stats{display:flex; gap:18px; margin-top:12px; color:var(--muted); font-size:13px}
+
+    .top-actions{display:flex; gap:8px; align-items:center; justify-content:space-between}
+    .file-input{display:flex; gap:8px; align-items:center}
+    .small-muted{color:var(--muted); font-size:13px}
+
+    @media (max-width:900px){.wrap{grid-template-columns:1fr; padding:12px}}
+  </style>
+</head>
+<body data-theme="light">
+  <div class="wrap">
+    <div class="panel">
+      <h2>Buat Tweet</h2>
+      <label>Nama</label>
+      <input id="name" type="text" value="DIN STORE">
+
+      <label>Handle (tanpa @)</label>
+      <input id="handle" type="text" value="DIN STORE">
+
+      <label>Verified</label>
+      <select id="verified"><option value="false">Tidak</option><option value="true">Ya</option></select>
+
+      <label>Waktu (contoh: 12:34 · 14 Sep 2025)</label>
+      <input id="time" type="text" value="12:34 · Sep 14, 2025">
+
+      <label>Isi tweet</label>
+      <textarea id="tweetText" placeholder="Tulis tweet...">ISI KATA-KATAMU DI SINI BRO</textarea>
+
+      <label>GANTI PROPIL BRO</label>
+      <div class="file-input">
+        <input id="avatarFile" type="file" accept="image/*">
+        <button class="btn small" id="avatarReset">Reset</button>
+      </div>
+
+      <label>Upload gambar tweet (opsional)</label>
+      <div class="file-input">
+        <input id="tweetFile" type="file" accept="image/*">
+        <button class="btn small" id="tweetReset">Reset</button>
+      </div>
+
+      <div style="display:flex; gap:8px; margin-top:10px; align-items:center;">
+        <div style="flex:1">
+          <label>Balasan</label>
+          <input id="replies" type="number" min="0" value="12">
+        </div>
+        <div style="flex:1">
+          <label>Retweet</label>
+          <input id="retweets" type="number" min="0" value="34">
+        </div>
+        <div style="flex:1">
+          <label>Suka</label>
+          <input id="likes" type="number" min="0" value="128">
+        </div>
+      </div>
+
+      <div class="controls">
+        <button class="btn" id="apply">Terapkan ke preview</button>
+        <button class="btn" id="download">Download PNG</button>
+        <button class="btn" id="toggleTheme">Mode Gelap</button>
+      </div>
+
+      <p class="small-muted" style="margin-top:12px">Catatan: klik "Terapkan" setelah mengganti gambar untuk melihat preview.</p>
+    </div>
+
+    <div class="panel">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px">
+        <h2>Preview Tweet</h2>
+        <div class="small-muted">Gunakan tombol Download untuk menyimpan sebagai gambar</div>
+      </div>
+
+      <div id="tweet" class="tweet" role="region" aria-label="Preview tweet">
+        <div class="tweet-header">
+          <div class="avatar" id="previewAvatar"><span style="font-weight:700;color:var(--muted)">A</span></div>
+          <div class="meta">
+            <div class="line">
+              <div class="name" id="previewName">Nama Pengguna</div>
+              <div class="verified" id="previewVerified" title="Verified"></div>
+              <div class="handle" id="previewHandle">@username</div>
+              <div class="handle">·</div>
+              <div class="handle" id="previewTime">12:34 · Sep 14, 2025</div>
+            </div>
+            <div class="tweet-text" id="previewText">Halo dunia! Ini adalah demo tweet.</div>
+            <div class="tweet-image" id="previewImage" style="display:none"></div>
+            <div class="tweet-stats">
+              <div><strong id="previewReplies">12</strong> Replies</div>
+              <div><strong id="previewRetweets">34</strong> Retweets</div>
+              <div><strong id="previewLikes">128</strong> Likes</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- html2canvas for download -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+  <script>
+    const qs = id=>document.getElementById(id);
+    function setPreview(){
+      qs('previewName').textContent = qs('name').value || 'DIN STORE';
+      qs('previewHandle').textContent = '@'+(qs('handle').value||'DIN STORE');
+      qs('previewText').textContent = qs('tweetText').value || '';
+      qs('previewTime').textContent = qs('time').value || '';
+      qs('previewReplies').textContent = Number(qs('replies').value||0);
+      qs('previewRetweets').textContent = Number(qs('retweets').value||0);
+      qs('previewLikes').textContent = Number(qs('likes').value||0);
+      // verified
+      const verifiedEl = qs('previewVerified');
+      if(qs('verified').value === 'true'){
+        verifiedEl.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="16" height="16'+'" fill="'+getComputedStyle(document.body).getPropertyValue('--accent')+'"><path d="M22 12.1c0 .4-.1.8-.2 1.1l-.5 1.2-.6 1.5c-.2.4-.5.8-.9 1l-1 .6-1.3.5c-.4.2-.8.3-1.3.3-.6 0-1.2-.1-1.8-.3l-1.4-.5-1.1-.5-1.1.5-1.4.5c-.6.2-1.2.3-1.8.3-.4 0-.9-.1-1.3-.3L6 18.9l-1-0.5c-.4-.2-.7-.6-.9-1L2.8 16.9l-.6-1.5-.5-1.2C1.5 13.2 1.4 12.6 1.4 12c0-.6.1-1.2.2-1.8l.5-1.2.6-1.5c.2-.4.5-.8.9-1l1-.6 1.3-.5c.4-.2.8-.3 1.3-.3.6 0 1.2.1 1.8.3l1.4.5 1.1.5 1.1-.5 1.4-.5c.6-.2 1.2-.3 1.8-.3.4 0 .9.1 1.3.3l1.3.5 1 .6c.4.2.7.6.9 1l.6 1.5.5 1.2c.1.6.2 1.2.2 1.8z"/><path d="M10.3 15.9l6.2-6.2-1.3-1.3-4.9 4.9-2.1-2.1-1.3 1.3 3.4 3.4z"/></svg>';
+      }else{ verifiedEl.innerHTML=''; }
+    }
+
+    // handle image previews
+    function readImage(file, onLoad){
+      const reader = new FileReader();
+      reader.onload = e => onLoad(e.target.result);
+      reader.readAsDataURL(file);
+    }
+
+    qs('avatarFile').addEventListener('change', e=>{
+      const f = e.target.files[0];
+      if(!f) return;
+      readImage(f, src=>{
+        qs('previewAvatar').innerHTML = '<img src="'+src+'">';
+      });
+    });
+    qs('avatarReset').addEventListener('click', ()=>{
+      qs('avatarFile').value='';
+      qs('previewAvatar').innerHTML = '<span style="font-weight:700;color:var(--muted)">'+(qs('name').value?qs('name').value[0].toUpperCase():'A')+'</span>';
+    });
+
+    qs('tweetFile').addEventListener('change', e=>{
+      const f = e.target.files[0];
+      if(!f) return;
+      readImage(f, src=>{
+        qs('previewImage').style.display='block';
+        qs('previewImage').innerHTML = '<img src="'+src+'">';
+      });
+    });
+    qs('tweetReset').addEventListener('click', ()=>{
+      qs('tweetFile').value='';
+      qs('previewImage').style.display='none';
+      qs('previewImage').innerHTML='';
+    });
+
+    // apply button
+    qs('apply').addEventListener('click', ()=>{
+      setPreview();
+      // set default avatar initial if empty
+      if(!qs('previewAvatar').querySelector('img')){
+        qs('previewAvatar').innerHTML = '<span style="font-weight:700;color:var(--muted)">'+(qs('name').value?qs('name').value[0].toUpperCase():'A')+'</span>';
+      }
+    });
+
+    // download
+    qs('download').addEventListener('click', ()=>{
+      // temporarily set white/dark background for canvas
+      const tw = qs('tweet');
+      html2canvas(tw, {scale:2, backgroundColor: getComputedStyle(document.body).getPropertyValue('--bg')}).then(canvas =>{
+        const link = document.createElement('a');
+        link.download = 'tweet.png';
+        link.href = canvas.toDataURL('image/png');
+        link.click();
+      });
+    });
+
+    // theme toggle
+    qs('toggleTheme').addEventListener('click', ()=>{
+      const body = document.body;
+      const newTheme = body.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+      body.setAttribute('data-theme', newTheme);
+      qs('toggleTheme').textContent = newTheme === 'dark' ? 'Mode Terang' : 'Mode Gelap';
+    });
+
+    // live apply on input for quick updates
+    ['name','handle','tweetText','time','replies','retweets','likes','verified'].forEach(id=>{
+      qs(id).addEventListener('input', ()=>{ setPreview(); });
+    });
+
+    // init
+    setPreview();
+  </script>
+</body>
+</html>
